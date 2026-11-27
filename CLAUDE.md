@@ -13,11 +13,18 @@ iPhone 主畫面（PWA） ──POST JSON──▶ Apps Script 網頁應用程�
 ```
 
 - `index.html`：整個 App（HTML＋CSS＋JS 一個檔，沒有 build）。手機寬度 < 900px 時是下方四個分頁（記帳／本月／鐵盒／更多），電腦版是兩欄。
-- `sw.js`：service worker。畫面檔案「先給快取、背景更新」，所以發佈後第二次打開才是新版。外部字型 cache-first。
+- `sw.js`：service worker。畫面檔案「先給快取、背景更新」。背景抓到的 `index.html` 跟快取不同時，會 postMessage `{type:'mh-update'}`，頁面顯示「記帳本有新版本」＋「更新」按鈕（按了就 reload）；不按的話下次打開也是新版。外部字型 cache-first。
 - `manifest.webmanifest`、`icons/`：加入主畫面用。manifest **故意不寫 start_url**，讓 iPhone 記住含設定的網址。
 - `apps-script/Api.gs`：`doPost`（JSON 入口）和 `setupApp()`（在「設定」分頁產生新 App 連結）。
 - `apps-script/Code.gs`：**參考用**。真實帳目（SEED 等）已經拿掉；正式版在使用者的 Apps Script 專案裡。
 - `tests/`：在 Node 裡模擬 Apps Script（`gas-mock.js` + `gas-sim.js`），`server.js` 模擬 GitHub Pages 和會 302 轉址的 /exec。
+
+## 畫面上的幾個約定
+
+- **明細每天一組、可收合**：預設只展開今天，其他天只顯示「日期・筆數・未結幾筆・當日合計」。收起來的那幾天不產生明細的 DOM。展開狀態存在記憶體的 `OPEN`（重開 App 就回到預設）。新增／修改的那一天會自動展開。
+- **明細標題的 ‹ ›** 跟「本月」分頁共用 `S.month`。
+- **傳到 LINE**（`lineText()`／`sendToLine()`）：把帳排回原本在 LINE 打的格式，日期一行（`11/27`），下面每筆 `用途 金額 現金|刷卡 分類 [M|H]`，天與天之間空一行。這個格式要能原封不動貼回「從 LINE 文字匯入」（e2e 有測）。有 `navigator.share` 就開系統分享選單，沒有就複製。入口：每天標題右邊的分享鈕（直接傳那天）、明細上方「傳到 LINE」、鐵盒分頁「把未結清的帳傳到 LINE」、更多分頁「匯出成 LINE 文字」。
+- 捲超過 500px 會出現右下角「↑」回到最上面。
 
 ## 連結與設定
 

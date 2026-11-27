@@ -1,12 +1,18 @@
 // MH 記帳本 service worker：讓 App 秒開、沒網路也打得開。
-// 畫面檔案用「先給快取、背景更新」：發佈新版後，第二次打開就是新版。
+// 畫面檔案用「先給快取、背景更新」。背景抓到的 index.html 跟快取不一樣時，
+// 通知頁面顯示「有新版本」，使用者按「更新」就換成新版（不按的話，下次打開也會是新版）。
 // 記帳資料不經過這裡（是 POST 到 Apps Script），離線時由頁面自己暫存。
-const SHELL_CACHE = 'mh-ledger-shell-v1';
+const SHELL_CACHE = 'mh-ledger-shell-v2';
 const FONT_CACHE = 'mh-ledger-fonts-v1';
 const SHELL = ['./', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon-32.png'];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(SHELL_CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache: 'reload'：跳過瀏覽器自己的 HTTP 快取，確定裝進來的是伺服器上最新的檔案
+  event.waitUntil(
+    caches.open(SHELL_CACHE)
+      .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -17,11 +23,28 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-function staleWhileRevalidate(event, key, networkUrl) {
+function announceUpdate() {
+  return self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    .then((list) => list.forEach((c) => c.postMessage({ type: 'mh-update' })));
+}
+
+function staleWhileRevalidate(event, key, networkUrl, notify) {
   return caches.open(SHELL_CACHE).then((cache) =>
     cache.match(key, { ignoreSearch: true }).then((cached) => {
+      // 交給頁面的那份 body 會被讀掉，所以要比對內容的話先留一份
+      const before = notify && cached ? cached.clone() : null;
       const network = fetch(networkUrl, { cache: 'no-cache' })
-        .then((res) => { if (res && res.ok) cache.put(key, res.clone()); return res; })
+        .then(async (res) => {
+          if (!res || !res.ok) return res;
+          let changed = false;
+          if (before) {
+            const [a, b] = await Promise.all([before.text(), res.clone().text()]);
+            changed = a !== b;
+          }
+          await cache.put(key, res.clone());
+          if (changed) await announceUpdate();
+          return res;
+        })
         .catch(() => null);
       event.waitUntil(network);
       return cached || network.then((res) => res || new Response('離線中，也還沒有快取', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));
@@ -39,11 +62,11 @@ self.addEventListener('fetch', (event) => {
     if (req.mode === 'navigate') {
       // 網址上的 ?me=&k=&u= 只給頁面自己讀，不送去伺服器，也不當快取的 key
       const root = new URL('./', self.registration.scope).href;
-      event.respondWith(staleWhileRevalidate(event, root, root));
+      event.respondWith(staleWhileRevalidate(event, root, root, true));
       return;
     }
     const clean = url.origin + url.pathname;
-    event.respondWith(staleWhileRevalidate(event, clean, clean));
+    event.respondWith(staleWhileRevalidate(event, clean, clean, false));
     return;
   }
 

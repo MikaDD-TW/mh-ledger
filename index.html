@@ -17,8 +17,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=IBM+Plex+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
 <style>
 /* Layout: a pocket ledger. Entry slip first; the month's budget bars and the day-grouped lines beside it
    on desktop, below it on phones; tin settlement and LINE import at the end. */
@@ -233,6 +232,42 @@ body:not(.setup-mode) #setup{display:none}
   .top{margin-bottom:12px}
 }
 @media (display-mode: standalone){ h1{font-size:24px} }
+
+/* ===== v2026.11.27：每天可收合、明細換月份、傳到 LINE、回到最上面、新版提示 ===== */
+.mnav{display:flex;align-items:center;gap:2px}
+.mnav h2{min-width:5.4em;text-align:center}
+.icon-btn.sm{width:34px;height:34px;font-size:16px}
+.list-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-2px 0 10px}
+.list-tools .link-btn{margin-left:0;padding:8px 2px;font-size:14px}
+.line-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:0 12px;font-size:14px;min-height:38px;color:var(--ink)}
+.line-btn svg,.day-share svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.day + .day{margin-top:8px}
+.day-head{padding:0;gap:0;background:var(--surface)}
+.day.open .day-head{background:var(--chip)}
+.day-tog{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:0;background:none;text-align:left;padding:0 4px 0 12px;min-height:46px;color:var(--muted);font-size:13px}
+.day-tog .chev{flex:none;width:12px;font-size:17px;line-height:1;text-align:center;color:var(--muted)}
+.day-tog[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.day-tog .d-info{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day-tog .open-n{flex:none;font-size:11px;padding:1px 6px;border-radius:6px;border:1px solid var(--line);color:var(--muted)}
+.day-tog .sum{flex:none;color:var(--ink)}
+.day-share{flex:none;width:44px;height:46px;border:0;background:none;color:var(--muted);display:grid;place-items:center;padding:0}
+.to-top{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:19;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:20px;line-height:1;padding:0;box-shadow:0 4px 14px rgba(20,30,50,.18)}
+body.setup-mode .to-top,body.sheet-open .to-top{display:none!important}
+.toast{z-index:50}
+.sheet-back{position:fixed;inset:0;z-index:40;background:rgba(10,14,20,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:560px;max-height:calc(100% - env(safe-area-inset-top,0px) - 20px);overflow:auto;-webkit-overflow-scrolling:touch;background:var(--surface);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
+.sheet .sec-head{margin-bottom:0}
+.sheet textarea{min-height:150px;height:26vh;max-height:40vh}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:0 14px;min-height:38px;font-size:14px;white-space:nowrap}
+.chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.exp-custom{display:flex;align-items:center;gap:8px}
+.exp-custom input{flex:1;min-width:0;height:42px;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:0 8px}
+.check{display:flex;align-items:center;gap:8px;font-size:14px;min-height:32px}
+.check input{width:18px;height:18px;flex:none}
+.settle-foot{display:flex;justify-content:flex-end;margin-top:10px;padding-top:12px;border-top:1px solid var(--line)}
+@media (min-width:900px){.sheet-back{align-items:center}.sheet{border-radius:18px}}
+@media (max-width:899px){body.tabs .to-top{bottom:calc(78px + env(safe-area-inset-bottom,0px))}}
 </style>
 </head>
 <body class="tabs">
@@ -251,6 +286,7 @@ body:not(.setup-mode) #setup{display:none}
   </header>
 
   <div class="banner bad" id="badLink" hidden><span>通行碼不對，試算表不讓這支手機讀寫。請用試算表「設定」分頁 B12（M）／B13（H）的新連結重新打開。</span><button type="button" id="badFix">重新設定</button></div>
+  <div class="banner" id="updTip" hidden><span>記帳本有新版本。</span><button type="button" id="updGo">更新</button></div>
   <div class="banner" id="banner" hidden><span id="bannerMsg"></span><button type="button" id="bannerBtn" hidden>重試</button></div>
 
   <section class="card setup" id="setup" aria-labelledby="setupTitle">
@@ -331,6 +367,7 @@ body:not(.setup-mode) #setup{display:none}
       <section class="card" id="settleCard" data-tab="tin" style="order:4" aria-labelledby="stTitle">
         <div class="sec-head"><h2 id="stTitle">鐵盒結清</h2><span class="note">還沒從鐵盒拿錢的帳，不分月份</span></div>
         <div id="settleBody"><p class="skeleton">讀取中…</p></div>
+        <div class="settle-foot" id="settleFoot" hidden><button type="button" class="line-btn" id="expOpenTin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>把未結清的帳傳到 LINE</button></div>
       </section>
 
       <details class="card" id="impCard" data-tab="more" style="order:5">
@@ -350,6 +387,7 @@ body:not(.setup-mode) #setup{display:none}
           <div class="more-row"><span>主畫面 App</span><span class="v" id="mInstall"></span></div>
         </div>
         <div class="more-btns">
+          <button type="button" class="small-btn" id="expOpenMore">匯出成 LINE 文字</button>
           <button type="button" class="small-btn" id="mReload">重新讀取</button>
           <button type="button" class="small-btn" id="mSetup">換連結</button>
         </div>
@@ -370,11 +408,19 @@ body:not(.setup-mode) #setup{display:none}
 
       <section id="listSec" data-tab="add" style="order:3" aria-labelledby="lTitle">
         <div class="sec-head">
-          <h2 id="lTitle">明細</h2>
+          <div class="mnav">
+            <button type="button" class="icon-btn sm" id="lPrev" aria-label="上個月的明細">‹</button>
+            <h2 id="lTitle">明細</h2>
+            <button type="button" class="icon-btn sm" id="lNext" aria-label="下個月的明細">›</button>
+          </div>
           <div class="seg small" id="filtSeg" role="radiogroup" aria-label="篩選">
             <button type="button" data-v="all" aria-pressed="true">全部</button>
             <button type="button" data-v="open" aria-pressed="false">未結清</button>
           </div>
+        </div>
+        <div class="list-tools" id="listTools" hidden>
+          <button type="button" class="link-btn" id="expandAll">全部展開</button>
+          <button type="button" class="line-btn" id="expOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>傳到 LINE</button>
         </div>
         <div id="list"><p class="skeleton">讀取中…</p></div>
       </section>
@@ -387,11 +433,35 @@ body:not(.setup-mode) #setup{display:none}
   <button type="button" data-t="tin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5h17v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M2.5 6.5a1 1 0 0 1 1-1h17a1 1 0 0 1 1 1v3h-19z"/><path d="M10 13.5h4"/></svg><span>鐵盒</span><b class="badge" id="tinBadge" hidden></b></button>
   <button type="button" data-t="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></svg><span>更多</span></button>
 </nav>
+<button type="button" class="to-top" id="toTop" aria-label="回到最上面" hidden>↑</button>
+<div class="sheet-back" id="expBack" hidden>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="expTitle">
+    <div class="sec-head"><h2 id="expTitle">傳到 LINE</h2><button type="button" class="icon-btn" id="expClose" aria-label="關閉">×</button></div>
+    <div class="chips" id="expRange" role="radiogroup" aria-label="要傳哪些帳">
+      <button type="button" data-v="today" aria-pressed="false">今天</button>
+      <button type="button" data-v="yday" aria-pressed="false">昨天</button>
+      <button type="button" data-v="week" aria-pressed="false">最近 7 天</button>
+      <button type="button" data-v="month" aria-pressed="false">這個月</button>
+      <button type="button" data-v="open" aria-pressed="false">未結清</button>
+      <button type="button" data-v="custom" aria-pressed="false">自訂</button>
+    </div>
+    <div class="exp-custom" id="expCustom" hidden>
+      <input type="date" id="expFrom" aria-label="從哪一天"><span>到</span><input type="date" id="expTo" aria-label="到哪一天">
+    </div>
+    <label class="check"><input type="checkbox" id="expTotal">最後加一行合計</label>
+    <textarea id="expText" aria-label="要傳的文字，可以先改" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <p class="note" id="expInfo"></p>
+    <div class="actions">
+      <button type="button" class="primary" id="expShare">傳到 LINE</button>
+      <button type="button" class="ghost" id="expCopy">複製</button>
+    </div>
+  </section>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastMsg"></span><button type="button" id="toastUndo" hidden>復原</button></div>
 
 <script>
 (function () {
-  var APP_VERSION = '2026.11.04';
+  var APP_VERSION = '2026.11.27';
   var CFGKEY = 'mh-pwa-cfg-v1', CACHEKEY = 'mh-pwa-cache-v1', TIPKEY = 'mh-pwa-tip-off';
   var CATS = ['伙食', '休閒', '教育', '交通', '雜費'];
   var QKEY = 'mh-app-queue-v1', MEKEY = 'mh-app-me';
@@ -585,7 +655,9 @@ body:not(.setup-mode) #setup{display:none}
     [/桌球|課|學費|書/, '教育']
   ];
   function guessCat(d) { for (var i = 0; i < GUESS.length; i++) if (GUESS[i][0].test(d)) return GUESS[i][1]; return ''; }
+  var picksCache = null;
   function pickStats() {
+    if (picksCache) return picksCache.slice();
     var m = {};
     S.entries.forEach(function (e, i) {
       var o = m[e.desc] || (m[e.desc] = { n: 0, combos: {}, last: '' });
@@ -595,11 +667,12 @@ body:not(.setup-mode) #setup{display:none}
       c.n++; c.at = e.date + String(i).padStart(6, '0');
       if (e.date > o.last) o.last = e.date;
     });
-    return Object.keys(m).map(function (desc) {
+    picksCache = Object.keys(m).map(function (desc) {
       var o = m[desc];
       var best = Object.keys(o.combos).sort(function (a, b) { return o.combos[b].n - o.combos[a].n || (o.combos[b].at > o.combos[a].at ? 1 : -1); })[0].split('|');
       return { desc: desc, n: o.n, last: o.last, amt: +best[0], pay: best[1], cat: best[2], who: best[3] };
     });
+    return picksCache.slice();
   }
 
   // ---------- form ----------
@@ -716,6 +789,7 @@ body:not(.setup-mode) #setup{display:none}
     if (it._st === 'saving' || it._st === 'removing') { toast('這筆正在存，等一下再改'); return; }
     Object.assign(F, { date: it.date, desc: it.desc, amt: String(it.amt), pay: it.pay, cat: it.cat, who: it.pay === '現金' ? it.who : me, catTouched: true, editing: id });
     descEl.value = F.desc; amtEl.value = F.amt; hideErr();
+    OPEN[it.date] = true;
     renderAll();
     $('entry').scrollIntoView({ behavior: 'smooth', block: 'start' });
     setTimeout(function () { descEl.focus({ preventScroll: true }); }, 300);
@@ -769,8 +843,8 @@ body:not(.setup-mode) #setup{display:none}
     var cur = S.today.slice(0, 7);
     var minM = S.since ? S.since.slice(0, 7) : S.month;
     var maxM = cur; S.entries.forEach(function (e) { if (e.date.slice(0, 7) > maxM) maxM = e.date.slice(0, 7); });
-    $('mPrev').disabled = S.month <= minM;
-    $('mNext').disabled = S.month >= maxM;
+    $('mPrev').disabled = $('lPrev').disabled = S.month <= minM;
+    $('mNext').disabled = $('lNext').disabled = S.month >= maxM;
     var dim = new Date(+y, m, 0).getDate();
     var left = S.month === cur ? dim - parse(S.today).getDate() + 1 : S.month < cur ? 0 : dim;
     $('mDays').textContent = S.month === cur ? '含今天還有 ' + left + ' 天' : S.month < cur ? '已結束' : '';
@@ -808,8 +882,8 @@ body:not(.setup-mode) #setup{display:none}
     box.append(st);
     if (!b) box.append(h('p', { class: 'note' }, '這個月還沒有額度，可以在試算表的「額度」分頁加一列。'));
   }
-  $('mPrev').addEventListener('click', function () { S.month = addMonths(S.month, -1); renderAll(); });
-  $('mNext').addEventListener('click', function () { S.month = addMonths(S.month, 1); renderAll(); });
+  ['mPrev', 'lPrev'].forEach(function (id) { $(id).addEventListener('click', function () { S.month = addMonths(S.month, -1); renderAll(); }); });
+  ['mNext', 'lNext'].forEach(function (id) { $(id).addEventListener('click', function () { S.month = addMonths(S.month, 1); renderAll(); }); });
 
   // ---------- settlement ----------
   var GROUPS = [
@@ -845,27 +919,51 @@ body:not(.setup-mode) #setup{display:none}
       box.append(row);
     });
     if (!any) box.append(h('p', { class: 'all-done' }, '✓ 都結清了'));
+    $('settleFoot').hidden = !any;
   }
 
   // ---------- list ----------
+  // 每天一組，可以收合。沒動過的話只展開今天；收起來的那幾天不產生明細的 DOM。
+  var OPEN = {}, listDays = [];
+  var SHARE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+  function isOpen(d) { return d in OPEN ? OPEN[d] : d === S.today; }
   function renderList(flashId) {
     var box = $('list'); box.textContent = '';
     setPressed($('filtSeg'), S.filter);
     $('lTitle').textContent = (+S.month.slice(5, 7)) + ' 月明細';
+    listDays = [];
+    $('listTools').hidden = true;
     if (!S.loaded && !S.entries.length) { box.append(h('p', { class: 'skeleton' }, S.loadErr ? '讀不到資料' : '讀取中…')); return; }
     var list = S.entries.filter(function (e) { return e.date.slice(0, 7) === S.month; });
     if (S.filter === 'open') list = list.filter(function (e) { return !e.settled; });
     if (!list.length) {
-      box.append(h('div', { class: 'empty' }, S.filter === 'open' ? '這個月都結清了。' : '這個月還沒有帳。用上面的表單加第一筆。'));
+      box.append(h('div', { class: 'empty' }, S.filter === 'open' ? '這個月都結清了。' : S.month === S.today.slice(0, 7) ? '這個月還沒有帳。用上面的表單加第一筆。' : '這個月沒有帳。'));
       return;
     }
-    byDate(list, true).forEach(function (pair) {
-      var d = pair[0], es = pair[1];
-      var day = h('div', { class: 'day' },
+    var flashed = flashId && find(flashId);
+    if (flashed) OPEN[flashed.date] = true;
+    var groups = byDate(list, true);
+    listDays = groups.map(function (g) { return g[0]; });
+    $('listTools').hidden = false;
+    $('expandAll').textContent = listDays.every(isOpen) ? '全部收合' : '全部展開';
+    groups.forEach(function (pair) {
+      var d = pair[0], es = pair[1], open = isOpen(d);
+      var live = es.filter(function (e) { return e._st !== 'removing'; });
+      var unsettled = live.filter(function (e) { return !e.settled; }).length;
+      var pending = es.some(function (e) { return e._st === 'queued'; });
+      var shareBtn = h('button', { type: 'button', class: 'day-share', 'aria-label': '把 ' + md(d) + ' 的帳傳到 LINE', title: '把這天的帳傳到 LINE',
+        onclick: function () { sendToLine(lineText(es)); } });
+      shareBtn.innerHTML = SHARE_SVG;
+      var day = h('div', { class: 'day' + (open ? ' open' : ''), 'data-d': d },
         h('div', { class: 'day-head' },
-          h('span', {}, h('strong', {}, md(d)), wk(d), relTag(d) ? ' · ' + relTag(d) : ''),
-          h('span', { class: 'sum' }, '$' + money(sum(es.filter(function (e) { return e._st !== 'removing'; }))))));
-      es.forEach(function (e) {
+          h('button', { type: 'button', class: 'day-tog', 'aria-expanded': String(open), onclick: function () { OPEN[d] = !open; renderList(); } },
+            h('span', { class: 'chev', 'aria-hidden': 'true' }, '›'),
+            h('span', { class: 'd-info' }, h('strong', {}, md(d)), wk(d), relTag(d) ? ' · ' + relTag(d) : '', ' · ' + live.length + ' 筆'),
+            !open && pending ? h('span', { class: 'pill sync' }, '未同步') : null,
+            !open && unsettled && S.filter === 'all' ? h('span', { class: 'open-n' }, '未結 ' + unsettled) : null,
+            h('span', { class: 'sum' }, '$' + money(sum(live)))),
+          shareBtn));
+      if (open) es.forEach(function (e) {
         var st = e._st === 'queued' ? '未同步' : e._st === 'saving' ? '儲存中…' : e._st === 'removing' ? '刪除中…' : '';
         var cls = 'entry' + (F.editing === e.id ? ' is-editing' : '') + (flashId === e.id ? ' flash' : '') + (e._st === 'removing' ? ' dim' : '');
         day.append(h('div', { class: cls },
@@ -888,6 +986,102 @@ body:not(.setup-mode) #setup{display:none}
       box.append(day);
     });
   }
+  $('expandAll').addEventListener('click', function () {
+    var v = !listDays.every(isOpen);
+    listDays.forEach(function (d) { OPEN[d] = v; });
+    renderList();
+  });
+
+  // ---------- 傳到 LINE：把帳排回原本在 LINE 打的格式 ----------
+  // 日期一行，下面每筆「用途 金額 現金/刷卡 分類 [M/H]」。貼回「從 LINE 文字匯入」也讀得懂。
+  function lineText(list, withTotal) {
+    var live = list.filter(function (e) { return e._st !== 'removing'; });
+    var t = byDate(live, false).map(function (pair) { return [md(pair[0])].concat(pair[1].map(lineOf)).join('\n'); }).join('\n\n');
+    if (withTotal && live.length) t += '\n\n合計 ' + money(sum(live)) + '（' + live.length + ' 筆）';
+    return t;
+  }
+  function legacyCopy(text) {
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';
+      document.body.appendChild(ta);
+      ta.select(); ta.setSelectionRange(0, text.length);
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+      if (ok) resolve(); else reject(new Error('copy'));
+    });
+  }
+  function copyText(text) {
+    var p = navigator.clipboard && navigator.clipboard.writeText
+      ? navigator.clipboard.writeText(text).catch(function () { return legacyCopy(text); }) : legacyCopy(text);
+    return p.then(function () { toast('已複製，到 LINE 貼上就好'); return 'copied'; },
+      function () { toast('複製不了，請長按文字自己複製'); return 'fail'; });
+  }
+  // 手機：跳出系統的分享選單，選 LINE 和聊天室。不支援分享的瀏覽器改成複製。
+  function sendToLine(text) {
+    if (!text) { toast('這個範圍沒有帳'); return Promise.resolve('empty'); }
+    if (!navigator.share) return copyText(text);
+    return navigator.share({ text: text }).then(function () { return 'shared'; }, function (e) {
+      return e && e.name === 'AbortError' ? 'cancel' : copyText(text);
+    });
+  }
+
+  var X = { range: 'today', from: '', to: '', total: false };
+  function exportEntries() {
+    var from, to;
+    if (X.range === 'open') return S.entries.filter(function (e) { return !e.settled; });
+    if (X.range === 'month') return S.entries.filter(function (e) { return e.date.slice(0, 7) === S.month; });
+    if (X.range === 'today') from = to = S.today;
+    else if (X.range === 'yday') from = to = addDays(S.today, -1);
+    else if (X.range === 'week') { from = addDays(S.today, -6); to = S.today; }
+    else { from = X.from; to = X.to; if (from && to && from > to) { var t = from; from = to; to = t; } }
+    if (!from || !to) return [];
+    return S.entries.filter(function (e) { return e.date >= from && e.date <= to; });
+  }
+  function renderExport() {
+    setPressed($('expRange'), X.range);
+    $('expRange').querySelector('[data-v="month"]').textContent = S.month === S.today.slice(0, 7) ? '這個月' : (+S.month.slice(5, 7)) + ' 月';
+    $('expCustom').hidden = X.range !== 'custom';
+    $('expTotal').checked = X.total;
+    var list = exportEntries().filter(function (e) { return e._st !== 'removing'; });
+    $('expText').value = lineText(list, X.total);
+    var days = {}; list.forEach(function (e) { days[e.date] = 1; });
+    $('expInfo').textContent = list.length
+      ? Object.keys(days).length + ' 天、' + list.length + ' 筆，共 $' + money(sum(list)) + '。文字可以先改再傳。'
+      : X.range === 'custom' && !(X.from && X.to) ? '選好開始和結束的日期。' : '這個範圍沒有帳。';
+    $('expShare').disabled = $('expCopy').disabled = !list.length;
+    $('expShare').textContent = navigator.share ? '傳到 LINE' : '複製文字';
+    $('expCopy').hidden = !navigator.share;
+  }
+  function openExport(range) {
+    if (range) X.range = range;
+    if (!X.from) { X.from = S.month + '-01'; X.to = S.today; }
+    $('expFrom').value = X.from; $('expTo').value = X.to;
+    $('expBack').hidden = false; document.body.classList.add('sheet-open');
+    renderExport();
+  }
+  function closeExport() { $('expBack').hidden = true; document.body.classList.remove('sheet-open'); }
+  $('expOpen').addEventListener('click', function () {
+    var hasToday = S.entries.some(function (e) { return e.date === S.today; });
+    openExport(S.month !== S.today.slice(0, 7) || !hasToday ? 'month' : 'today');
+  });
+  $('expOpenTin').addEventListener('click', function () { openExport('open'); });
+  $('expOpenMore').addEventListener('click', function () { openExport(); });
+  $('expClose').addEventListener('click', closeExport);
+  $('expBack').addEventListener('click', function (e) { if (e.target === $('expBack')) closeExport(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('expBack').hidden) closeExport(); });
+  $('expRange').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; X.range = b.dataset.v; renderExport(); });
+  $('expFrom').addEventListener('change', function (e) { X.from = e.target.value; renderExport(); });
+  $('expTo').addEventListener('change', function (e) { X.to = e.target.value; renderExport(); });
+  $('expTotal').addEventListener('change', function (e) { X.total = e.target.checked; renderExport(); });
+  $('expShare').addEventListener('click', function () {
+    sendToLine($('expText').value.trim()).then(function (r) { if (r === 'shared' || r === 'copied') closeExport(); });
+  });
+  $('expCopy').addEventListener('click', function () {
+    copyText($('expText').value.trim()).then(function (r) { if (r === 'copied') closeExport(); });
+  });
+
   $('filtSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.filter = b.dataset.v; renderList(); });
 
   // ---------- import ----------
@@ -994,8 +1188,10 @@ body:not(.setup-mode) #setup{display:none}
   }
 
   function renderAll(flashId) {
+    picksCache = null;
     setPressed($('meSeg'), me);
     renderForm(); renderSummary(); renderSettle(); renderList(flashId); renderStatus();
+    if (!$('expBack').hidden && document.activeElement !== $('expText')) renderExport();
     saveCache();
   }
 
@@ -1018,6 +1214,15 @@ body:not(.setup-mode) #setup{display:none}
     if (b.dataset.t === TAB) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     setTab(b.dataset.t); window.scrollTo(0, 0);
   });
+
+  // ---------- 回到最上面 ----------
+  var toTop = $('toTop'), topTick = false;
+  window.addEventListener('scroll', function () {
+    if (topTick) return;
+    topTick = true;
+    requestAnimationFrame(function () { topTick = false; toTop.hidden = window.scrollY < 500; });
+  }, { passive: true });
+  toTop.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
 
   // ---------- 設定畫面 ----------
   function showSetup(on) {
@@ -1075,7 +1280,12 @@ body:not(.setup-mode) #setup{display:none}
   renderAll();
   if (CFG.ok) load();
 
+  // sw.js 在背景抓到新的畫面檔時會通知這裡：出現「有新版本」的提示，按「更新」就換成新版。
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.addEventListener('message', function (e) {
+      if (e.data && e.data.type === 'mh-update') $('updTip').hidden = false;
+    });
+    $('updGo').addEventListener('click', function () { location.reload(); });
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   }
 })();

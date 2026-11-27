@@ -10,7 +10,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 
 function start({ webPort = 0, gasPort = 0 } = {}) {
   const sim = createSim();
-  const state = { fail: false, delay: 0, calls: [] };
+  const state = { fail: false, delay: 0, calls: [], stamp: '' }; // stamp：接在 index.html 後面，模擬發佈了新版
   const results = new Map();
   let seq = 0;
 
@@ -21,6 +21,7 @@ function start({ webPort = 0, gasPort = 0 } = {}) {
     const file = path.join(ROOT, p);
     if (!file.startsWith(ROOT) || /(^|\/)(tests|apps-script|\.git)(\/|$)/.test(p) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end('not found'); }
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    if (p === 'index.html' && state.stamp) return res.end(fs.readFileSync(file, 'utf8') + '\n<!-- ' + state.stamp + ' -->\n');
     fs.createReadStream(file).pipe(res);
   });
 
