@@ -22,6 +22,10 @@ function doPost(e) {
       out = { ok: true, data: { pong: true, today: Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd') } };
     } else {
       out = { ok: true, data: api(req.k, req.action, req.p) };
+      if (req.action === 'add' && typeof tidyCheckboxes_ === 'function') {
+        // 勾選框只是外觀，補不上也不能讓已經存好的帳回報失敗
+        try { tidyCheckboxes_(out.data.added.length); } catch (ignore) {}
+      }
     }
   } catch (err) {
     out = { ok: false, error: String((err && err.message) || err) };

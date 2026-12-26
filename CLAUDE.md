@@ -16,6 +16,7 @@ iPhone 主畫面（PWA） ──POST JSON──▶ Apps Script 網頁應用程�
 - `sw.js`：service worker。畫面檔案「先給快取、背景更新」。背景抓到的 `index.html` 跟快取不同時，會 postMessage `{type:'mh-update'}`，頁面顯示「記帳本有新版本」＋「更新」按鈕（按了就 reload）；不按的話下次打開也是新版。外部字型 cache-first。
 - `manifest.webmanifest`、`icons/`：加入主畫面用。manifest **故意不寫 start_url**，讓 iPhone 記住含設定的網址。
 - `apps-script/Api.gs`：`doPost`（JSON 入口）和 `setupApp()`（在「設定」分頁產生新 App 連結）。
+- `apps-script/Tidy.gs`：`tidyLedger()` 整理「明細」（先備份，再清掉空白列、依日期排序、核對筆數和金額），可重複執行。**勾選框的空白格也會被 `getLastRow()` 算成有資料**，所以空白列不能放勾選框，不然每存一次帳就會多約 200 列；`Api.gs` 在新增後只替有帳的列補勾選框。
 - `apps-script/Code.gs`：**參考用**。真實帳目（SEED 等）已經拿掉；正式版在使用者的 Apps Script 專案裡。
 - `tests/`：在 Node 裡模擬 Apps Script（`gas-mock.js` + `gas-sim.js`），`server.js` 模擬 GitHub Pages 和會 302 轉址的 /exec。
 
@@ -24,6 +25,7 @@ iPhone 主畫面（PWA） ──POST JSON──▶ Apps Script 網頁應用程�
 - **明細每天一組、可收合**：預設只展開今天，其他天只顯示「日期・筆數・未結幾筆・當日合計」。收起來的那幾天不產生明細的 DOM。展開狀態存在記憶體的 `OPEN`（重開 App 就回到預設）。新增／修改的那一天會自動展開。
 - **明細標題的 ‹ ›** 跟「本月」分頁共用 `S.month`。
 - **傳到 LINE**（`lineText()`／`sendToLine()`）：把帳排回原本在 LINE 打的格式，日期一行（`11/27`），下面每筆 `用途 金額 現金|刷卡 分類 [M|H]`，天與天之間空一行。這個格式要能原封不動貼回「從 LINE 文字匯入」（e2e 有測）。有 `navigator.share` 就開系統分享選單，沒有就複製。入口：每天標題右邊的分享鈕（直接傳那天）、明細上方「傳到 LINE」、鐵盒分頁「把未結清的帳傳到 LINE」、更多分頁「匯出成 LINE 文字」。
+- **常用項目**在手機上只有一排、左右滑，讓金額、付款和分類不用捲動就看得到（e2e 有測）。
 - 捲超過 500px 會出現右下角「↑」回到最上面。
 
 ## 連結與設定
@@ -69,8 +71,9 @@ entry：`{id, date:'yyyy-MM-dd', desc, amt, pay:'現金'|'刷卡', cat:'伙食'|
 ```bash
 npm install && npx playwright install chromium   # 第一次
 node tests/backend.test.js                       # 後端（不用瀏覽器）
+node tests/tidy.test.js                          # 明細整理（Tidy.gs）
 node tests/e2e.js                                # 手機尺寸完整流程，截圖在 tests/shots/
 node tests/server.js                             # 手動試：印出可以打開的本機連結
 ```
 
-改完要跑這兩個測試都過才推。
+改完這三個測試都過才推。

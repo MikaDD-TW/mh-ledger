@@ -35,18 +35,30 @@
     setValue(x) { for (let i = 0; i < this.nr; i++) for (let j = 0; j < this.nc; j++) this.sh._set(this.r + i, this.c + j, convert(this.sh, this.r + i, this.c + j, x)); return chain(this); }
     setFormula(f) { this.sh._set(this.r, this.c, f); return chain(this); }
     setNumberFormat(f) { if (f === '@') for (let j = 0; j < this.nc; j++) this.sh.textCols.add(this.c + j); return chain(this); }
+    // 真的試算表：有勾選框的空白格讀出來是 false，getLastRow 也會把它算成有資料
+    setDataValidation(v) { if (v && v.checkbox) for (let i = 0; i < this.nr; i++) for (let j = 0; j < this.nc; j++) this.sh.checks.add((this.r + i) + ',' + (this.c + j)); return chain(this); }
+    clearDataValidations() { for (let i = 0; i < this.nr; i++) for (let j = 0; j < this.nc; j++) this.sh.checks.delete((this.r + i) + ',' + (this.c + j)); return chain(this); }
+    clearContent() { for (let i = 0; i < this.nr; i++) for (let j = 0; j < this.nc; j++) if (this.sh.cells[this.r + i - 1]) this.sh.cells[this.r + i - 1][this.c + j - 1] = undefined; return chain(this); }
     getRow() { return this.r; }
   }
   class Sheet {
-    constructor(name) { this.name = name; this.cells = []; this.maxRows = 1000; this.maxCols = 26; this.textCols = new Set(); }
+    constructor(name) { this.name = name; this.cells = []; this.maxRows = 1000; this.maxCols = 26; this.textCols = new Set(); this.checks = new Set(); }
     getName() { return this.name; }
-    _get(r, c) { const row = this.cells[r - 1]; const v = row ? row[c - 1] : undefined; return v === undefined || v === null ? '' : v; }
+    _get(r, c) { const row = this.cells[r - 1]; const v = row ? row[c - 1] : undefined; if (v === undefined || v === null || v === '') return this.checks.has(r + ',' + c) ? false : ''; return v; }
     _set(r, c, v) { if (r > this.maxRows || c > this.maxCols) throw new Error(`Range outside sheet (${r},${c}) max ${this.maxRows}`); while (this.cells.length < r) this.cells.push([]); this.cells[r - 1][c - 1] = v; }
-    getLastRow() { for (let r = this.cells.length; r >= 1; r--) { const row = this.cells[r - 1] || []; if (row.some((v) => v !== '' && v !== undefined && v !== null)) return r; } return 0; }
+    getLastRow() { let k = 0; for (const x of this.checks) k = Math.max(k, +x.split(',')[0]); return Math.max(k, this._lastValueRow()); }
+    _lastValueRow() { for (let r = this.cells.length; r >= 1; r--) { const row = this.cells[r - 1] || []; if (row.some((v) => v !== '' && v !== undefined && v !== null)) return r; } return 0; }
     getLastColumn() { let m = 0; this.cells.forEach((row) => row.forEach((v, i) => { if (v !== '' && v != null) m = Math.max(m, i + 1); })); return m; }
     getMaxRows() { return this.maxRows; }
     insertRowsAfter(after, n) { this.maxRows += n; return chain(this); }
-    deleteRow(r) { this.cells.splice(r - 1, 1); this.maxRows--; return chain(this); }
+    deleteRow(r) { return this.deleteRows(r, 1); }
+    deleteRows(r, n) {
+      this.cells.splice(r - 1, n); this.maxRows -= n;
+      this.checks = new Set([...this.checks].map((x) => x.split(',').map(Number)).filter(([a]) => a < r || a >= r + n).map(([a, b]) => (a >= r + n ? a - n : a) + ',' + b));
+      return chain(this);
+    }
+    copyTo(ss) { const s = new Sheet(this.name + ' 的副本'); s.cells = this.cells.map((x) => x.slice()); s.maxRows = this.maxRows; s.checks = new Set(this.checks); const p = chain(s); ss.sheets.push(p); return p; }
+    setName(n) { this.name = n; return chain(this); }
     getRange(a, b, c, d) {
       if (typeof a === 'string') { const p = parseA1(a, this.maxRows, this.maxCols); return chain(new Range(this, p.r, p.c, p.nr, p.nc)); }
       if (a < 1 || b < 1) throw new Error('bad coords');
@@ -68,7 +80,8 @@
   root.__ss = ss;
   root.SpreadsheetApp = {
     getActiveSpreadsheet: () => ss,
-    newDataValidation: () => chain({ build: () => ({}) }),
+    flush() {},
+    newDataValidation: () => { const o = { cb: false }; const p = chain(Object.assign(o, { requireCheckbox() { o.cb = true; return p; }, build: () => ({ checkbox: o.cb }) })); return p; },
   };
   root.PropertiesService = { getScriptProperties: () => ({ getProperty: (k) => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); } }) };
   root.LockService = { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) };

@@ -73,6 +73,20 @@ async function waitFor(fn, what, ms = 8000) {
   assert.strictEqual(await page.locator('#tinBadge').textContent(), String(Math.min(unsettled(), 99)) + (unsettled() > 99 ? '+' : ''));
   const openDays = await page.locator('#list .day.open').evaluateAll((els) => els.map((e) => e.dataset.d));
   assert.ok(openDays.every((d) => d === today), '一開始只展開今天：' + openDays);
+  // 常用項目只有一排，金額、付款、分類不用捲動就看得到
+  const tops = await page.locator('#picks .pick').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+  assert.ok(tops.length >= 6 && new Set(tops).size === 1, '常用項目要排成一排：' + tops);
+  assert.ok(await page.locator('#picks').evaluate((e) => e.scrollWidth > e.clientWidth), '常用項目要能左右滑');
+  const barTop = (await page.locator('#tabbar').boundingBox()).y;
+  for (const id of ['#amt', '#paySeg', '#catSeg']) {
+    const b = await page.locator(id).boundingBox();
+    assert.ok(b.y + b.height <= barTop, id + ' 被下方分頁擋住：' + JSON.stringify(b) + ' / ' + barTop);
+  }
+  await page.locator('#picks').evaluate((e) => { e.scrollLeft = 120; });
+  await page.click('#paySeg button[data-v="刷卡"]');
+  assert.ok(await page.locator('#picks').evaluate((e) => e.scrollLeft) > 60, '切換付款後常用項目不該跳回最左邊');
+  await page.click('#paySeg button[data-v="現金"]');
+  await page.locator('#picks').evaluate((e) => { e.scrollLeft = 0; });
   await page.screenshot({ path: path.join(SHOTS, 'phone-add.png') });
   await page.locator('#listSec').scrollIntoViewIfNeeded();
   await page.evaluate(() => document.getElementById('listSec').scrollIntoView());

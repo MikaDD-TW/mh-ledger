@@ -7,11 +7,11 @@ M 和 H 的共用記帳 App。加到 iPhone 主畫面後像一般 App 一樣點�
 
 ## 安裝（只要做一次）
 
-### 1. Apps Script 加上 Api.gs
+### 1. Apps Script 加上 Api.gs 和 Tidy.gs
 
 1. 打開記帳的 Google 試算表 → 擴充功能 → Apps Script。
-2. 左側「檔案」旁的 ＋ → 指令碼，檔名打 `Api`，把 [`apps-script/Api.gs`](apps-script/Api.gs) 整份貼上，儲存。Code.gs 不用動。
-3. 上方函式選 `setupApp` → 執行。
+2. 左側「檔案」旁的 ＋ → 指令碼，檔名打 `Api`，把 [`apps-script/Api.gs`](apps-script/Api.gs) 整份貼上，儲存。再用同樣方式新增 `Tidy`，貼上 [`apps-script/Tidy.gs`](apps-script/Tidy.gs)。Code.gs 不用動。
+3. 上方函式選 `setupApp` → 執行，再選 `tidyLedger` → 執行（會先備份「明細」）。
 4. 部署 → 管理部署作業 → 點鉛筆 → 版本選「新版本」→ 部署。/exec 網址不會變。
 
 ### 2. 兩支手機各自加到主畫面

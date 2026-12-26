@@ -14,7 +14,7 @@ function createSim() {
         return o;
       }
     };`, ctx);
-  for (const f of ['Code.gs', 'Api.gs']) {
+  for (const f of ['Code.gs', 'Api.gs', 'Tidy.gs']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'apps-script', f), 'utf8'), ctx, { filename: f });
   }
   ctx.setup();

@@ -230,6 +230,11 @@ body:not(.setup-mode) #setup{display:none}
   .tabbar .badge{position:absolute;top:3px;left:calc(50% + 7px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-family:var(--f-mono);font-size:11px;font-weight:600;line-height:18px;text-align:center}
   body.tabs .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   .top{margin-bottom:12px}
+  /* 常用項目排成一排、左右滑，金額和付款才不會被擠到畫面外 */
+  .picks{flex-wrap:nowrap;overflow-x:auto;margin:10px -16px 0;padding:0 16px;scroll-padding:0 16px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
+  .picks::-webkit-scrollbar{display:none}
+  .pick{flex:none;white-space:nowrap;min-height:44px;align-items:center;padding:5px 14px}
+  .slip{gap:14px}
 }
 @media (display-mode: standalone){ h1{font-size:24px} }
 
@@ -461,7 +466,7 @@ body.setup-mode .to-top,body.sheet-open .to-top{display:none!important}
 
 <script>
 (function () {
-  var APP_VERSION = '2026.11.27';
+  var APP_VERSION = '2026.12.26';
   var CFGKEY = 'mh-pwa-cfg-v1', CACHEKEY = 'mh-pwa-cache-v1', TIPKEY = 'mh-pwa-tip-off';
   var CATS = ['伙食', '休閒', '教育', '交通', '雜費'];
   var QKEY = 'mh-app-queue-v1', MEKEY = 'mh-app-me';
@@ -696,8 +701,10 @@ body.setup-mode .to-top,body.sheet-open .to-top{display:none!important}
     renderPicks();
   }
   function renderPicks() {
-    var box = $('picks'); box.textContent = '';
+    var box = $('picks');
     var q = clean(F.desc).toLowerCase();
+    var keepX = box._q === q ? box.scrollLeft : 0; // 切換付款或分類時，不要跳回最左邊
+    box._q = q; box.textContent = '';
     var list = pickStats();
     if (q) {
       list = list.filter(function (p) { return p.desc.toLowerCase().indexOf(q) >= 0; })
@@ -708,6 +715,7 @@ body.setup-mode .to-top,body.sheet-open .to-top{display:none!important}
     list.forEach(function (p) {
       box.append(h('button', { type: 'button', class: 'pick', title: lineOf(p), onclick: function () { applyPick(p); } }, p.desc, h('span', {}, p.amt)));
     });
+    box.scrollLeft = keepX;
   }
   function applyPick(p) {
     F.desc = p.desc; F.amt = String(p.amt); F.pay = p.pay; F.cat = p.cat; F.catTouched = true;
@@ -1285,6 +1293,8 @@ body.setup-mode .to-top,body.sheet-open .to-top{display:none!important}
     navigator.serviceWorker.addEventListener('message', function (e) {
       if (e.data && e.data.type === 'mh-update') $('updTip').hidden = false;
     });
+    // 開始聽之後再問一次，避免新版提示在頁面還沒準備好時就送完了
+    if (navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: 'mh-check' });
     $('updGo').addEventListener('click', function () { location.reload(); });
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   }

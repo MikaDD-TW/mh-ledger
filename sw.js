@@ -23,7 +23,14 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// 網路太快時，新版會在頁面開始聽訊息之前就抓完；先記著，等頁面用 mh-check 來問
+let updateReady = false;
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'mh-check' && updateReady && event.source) event.source.postMessage({ type: 'mh-update' });
+});
+
 function announceUpdate() {
+  updateReady = true;
   return self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     .then((list) => list.forEach((c) => c.postMessage({ type: 'mh-update' })));
 }
@@ -62,6 +69,7 @@ self.addEventListener('fetch', (event) => {
     if (req.mode === 'navigate') {
       // 網址上的 ?me=&k=&u= 只給頁面自己讀，不送去伺服器，也不當快取的 key
       const root = new URL('./', self.registration.scope).href;
+      updateReady = false;
       event.respondWith(staleWhileRevalidate(event, root, root, true));
       return;
     }
