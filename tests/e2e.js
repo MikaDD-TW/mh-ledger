@@ -288,12 +288,13 @@ async function waitFor(fn, what, ms = 8000) {
   assert.ok(!(await page.locator('#updTip').isVisible()), '已經是新版就不再提示');
   state.stamp = '';
 
-  // ---------- 10. 深色模式 ----------
+  // ---------- 10. 手機開深色模式：App 還是柔和的淺色 ----------
   const dctx = await browser.newContext({ ...phone, colorScheme: 'dark' });
   await noFonts(dctx);
   const dp = await dctx.newPage(); watch(dp, 'dark');
   await dp.goto(link(sim.key, 'H'));
   await dp.locator('#list .day').first().waitFor();
+  assert.strictEqual(await dp.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(231, 229, 223)', '深色模式也要維持淺色底');
   await dp.evaluate(() => document.getElementById('listSec').scrollIntoView());
   await dp.screenshot({ path: path.join(SHOTS, 'phone-dark.png') });
   assert.strictEqual(await dp.locator('#whoSeg button[aria-pressed="true"]').getAttribute('data-v'), 'H');

@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MH 記帳本</title>
 <meta name="description" content="M 和 H 的共用記帳本">
-<meta name="theme-color" content="#ECEFF3" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#10141A" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#E7E5DF">
+<meta name="color-scheme" content="light only">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="記帳本">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
@@ -19,28 +19,21 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=IBM+Plex+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
 <style>
+/* 配色：固定用柔和的暖灰淺色，手機開深色模式也一樣。 */
 /* Layout: a pocket ledger. Entry slip first; the month's budget bars and the day-grouped lines beside it
    on desktop, below it on phones; tin settlement and LINE import at the end. */
 :root{
-  --bg:#ECEFF3; --surface:#FFFFFF; --chip:#E3E8EE; --ink:#17202B; --muted:#5E6A79; --line:#D3D9E1;
-  --accent:#2747A6; --accent-ink:#FFFFFF; --accent-soft:#E2E8F8;
-  --m:#0B7A6E; --m-soft:#DCF0EC; --h:#B0442A; --h-soft:#F7E3DC;
-  --cash:#8A5A00; --cash-soft:#F5EAD2; --card:#3B5476; --card-soft:#E0E7F0;
-  --ok:#1C7C47; --ok-soft:#DDF1E5; --warn:#A86400; --danger:#B42318; --danger-soft:#FBE4E1;
+  --bg:#E7E5DF; --surface:#F7F5F0; --chip:#E1DED6; --ink:#2A2E35; --muted:#5C6068; --line:#D2CEC4;
+  --accent:#3A5792; --accent-ink:#FBFAF7; --accent-soft:#DEE4EF;
+  --m:#1B6B62; --m-soft:#D6E7E2; --h:#A0432C; --h-soft:#F0DDD4;
+  --cash:#7D5408; --cash-soft:#EFE3C8; --card:#3F5673; --card-soft:#DDE3EA;
+  --ok:#246B43; --ok-soft:#D8E8DC; --warn:#8A5600; --danger:#A8301F; --danger-soft:#F2DCD6;
   --shadow:0 1px 2px rgba(20,30,50,.06),0 6px 20px rgba(20,30,50,.06);
   --f-display:"Huninn","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
   --f-body:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei","Segoe UI",sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,"PingFang TC","Noto Sans TC",monospace;
-  color-scheme:light;
+  color-scheme:light only;
 }
-@media (prefers-color-scheme: dark){:root{
-  --bg:#10141A; --surface:#181D25; --chip:#232A35; --ink:#E6EAF0; --muted:#9AA5B4; --line:#2B323D;
-  --accent:#93ABF5; --accent-ink:#0D1630; --accent-soft:#232D4A;
-  --m:#56C8B8; --m-soft:#14332F; --h:#F0937A; --h-soft:#3A231C;
-  --cash:#E4B75E; --cash-soft:#33291A; --card:#AFC0DA; --card-soft:#222B38;
-  --ok:#5FD08E; --ok-soft:#163325; --warn:#F0B44C; --danger:#FF8B7B; --danger-soft:#3D1F1C;
-  --shadow:none; color-scheme:dark;
-}}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%}
@@ -466,7 +459,7 @@ body.setup-mode .to-top,body.sheet-open .to-top{display:none!important}
 
 <script>
 (function () {
-  var APP_VERSION = '2026.12.26';
+  var APP_VERSION = '2026.12.26b';
   var CFGKEY = 'mh-pwa-cfg-v1', CACHEKEY = 'mh-pwa-cache-v1', TIPKEY = 'mh-pwa-tip-off';
   var CATS = ['伙食', '休閒', '教育', '交通', '雜費'];
   var QKEY = 'mh-app-queue-v1', MEKEY = 'mh-app-me';
